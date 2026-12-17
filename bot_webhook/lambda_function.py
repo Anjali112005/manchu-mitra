@@ -22,6 +22,8 @@ import boto3
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
 TABLE = boto3.resource("dynamodb").Table(os.environ.get("FARMERS_TABLE", "Farmers"))
+FROST_CHECKER = os.environ.get("FROST_CHECKER_FUNCTION", "frost_checker")
+lambda_client = boto3.client("lambda")
 API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 LANGS = {"en": "English", "te": "తెలుగు", "hi": "हिंदी"}
@@ -45,6 +47,7 @@ WELCOME = (
 
 T = {
     "en": {
+        "simulating": "🧪 Simulating a cold night ({temp}°C). Your alert will arrive in a few seconds…",
         "ask_location": "📍 Please share your farm location so I can check the weather for your village.\n\nTap the button below (best while you are at or near your farm).",
         "location_button": "📍 Share my location",
         "loc_saved": "📍 Location saved.",
@@ -59,6 +62,7 @@ T = {
         "unknown": "Send /start to register or /status to see your details.",
     },
     "te": {
+        "simulating": "🧪 చలి రాత్రిని అనుకరిస్తున్నాం ({temp}°C). కొన్ని సెకన్లలో మీ హెచ్చరిక వస్తుంది…",
         "ask_location": "📍 మీ గ్రామ వాతావరణం చూడటానికి మీ పొలం లొకేషన్ పంపండి.\n\nకింద ఉన్న బటన్ నొక్కండి (పొలం దగ్గర ఉన్నప్పుడు నొక్కితే మంచిది).",
         "location_button": "📍 నా లొకేషన్ పంపండి",
         "loc_saved": "📍 లొకేషన్ సేవ్ అయింది.",
@@ -73,6 +77,7 @@ T = {
         "unknown": "నమోదు కోసం /start, మీ వివరాల కోసం /status పంపండి.",
     },
     "hi": {
+        "simulating": "🧪 ठंडी रात का अनुकरण ({temp}°C)। कुछ सेकंड में आपकी चेतावनी आएगी…",
         "ask_location": "📍 अपने गाँव का मौसम देखने के लिए अपने खेत की लोकेशन भेजें।\n\nनीचे दिया बटन दबाएँ (खेत पर या उसके पास रहते हुए दबाना बेहतर है)।",
         "location_button": "📍 मेरी लोकेशन भेजें",
         "loc_saved": "📍 लोकेशन सेव हो गई।",
@@ -179,6 +184,23 @@ def handle_message(msg):
                 lon=float(farmer["lon"]),
                 alerts=T[lang]["on"] if farmer.get("active") else T[lang]["off"],
             ))
+
+    elif text.startswith("/simulate"):
+        # Demo mode: pretend tonight will be cold and send a real alert right now
+        if not farmer or farmer.get("step") != "DONE":
+            send(chat_id, T[lang]["not_registered"])
+            return
+        parts = text.split()
+        try:
+            temp = float(parts[1]) if len(parts) > 1 else 2.0
+        except ValueError:
+            temp = 2.0
+        send(chat_id, T[lang]["simulating"].format(temp=temp))
+        lambda_client.invoke(
+            FunctionName=FROST_CHECKER,
+            InvocationType="Event",  # async: reply to Telegram fast, alert arrives a few seconds later
+            Payload=json.dumps({"simulate": {"chat_id": chat_id, "min_temp": temp}}).encode(),
+        )
 
     elif text.startswith("/stop"):
         if farmer:

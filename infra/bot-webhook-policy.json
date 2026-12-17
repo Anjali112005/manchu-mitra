@@ -10,6 +10,12 @@
         "dynamodb:UpdateItem"
       ],
       "Resource": "arn:aws:dynamodb:ap-south-1:454283815963:table/Farmers"
+    },
+    {
+      "Sid": "TriggerDemoAlert",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:ap-south-1:454283815963:function:frost_checker"
     }
   ]
 }
