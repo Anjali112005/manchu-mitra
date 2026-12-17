@@ -462,8 +462,8 @@ function area() {
     const tw = label.length * 7 + 18;
     shape += `<line x1="${best[0]}" x2="${best[0]}" y1="${best[1]}" y2="${T + ih}" stroke="#f7931e" stroke-dasharray="3 4"/>
       <circle cx="${best[0]}" cy="${best[1]}" r="5.5" fill="#fff" stroke="#f7931e" stroke-width="3"/>
-      <rect x="${best[0] - tw / 2}" y="${best[1] - 36}" width="${tw}" height="24" rx="7" fill="#18181b"/>
-      <text class="tip" x="${best[0]}" y="${best[1] - 20}" text-anchor="middle" fill="#fff">${label}</text>`;
+      <rect x="${Math.min(best[0], w - R - tw / 2) - tw / 2}" y="${best[1] - 36}" width="${tw}" height="24" rx="7" fill="#18181b"/>
+      <text class="tip" x="${Math.min(best[0], w - R - tw / 2)}" y="${best[1] - 20}" text-anchor="middle" fill="#fff">${label}</text>`;
   } else {
     shape = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#8a8a93" font-size="13">No data yet</text>`;
   }
