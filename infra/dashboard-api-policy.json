@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyDashboard",
+      "Effect": "Allow",
+      "Action": "dynamodb:Scan",
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:454283815963:table/Farmers",
+        "arn:aws:dynamodb:ap-south-1:454283815963:table/Alerts"
+      ]
+    }
+  ]
+}

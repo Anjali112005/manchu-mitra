@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manchu Mitra · Frost Alert Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --frame: #0e0e10;
+    --side: #18181b;
+    --side-2: #232327;
+    --side-text: #a1a1aa;
+    --ink: #18181b;
+    --ink-2: #52525b;
+    --muted: #8a8a93;
+    --line: #ececef;
+    --bg: #ffffff;
+    --soft: #f7f7f8;
+    --orange: #f7931e;
+    --orange-2: #ffb547;
+    --yellow: #ffcb3d;
+    --peach: #fff4e6;
+    --peach-2: #ffe9cf;
+    --green: #16a34a;
+    --green-bg: #e9f8ee;
+    --blue: #2563eb;
+    --blue-bg: #eaf1ff;
+    --red: #dc2626;
+    --red-bg: #fdecec;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--frame);
+    color: var(--ink);
+    font: 14px/1.5 "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; padding: 14px; gap: 14px; }
+
+  /* ---------- Sidebar ---------- */
+  .side { background: var(--side); border-radius: 22px; padding: 22px 16px; display: flex; flex-direction: column; color: #fff; position: sticky; top: 14px; height: calc(100vh - 28px); }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px 26px; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--yellow), var(--orange)); }
+  .logo b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: block; line-height: 1.1; }
+  .logo small { color: var(--side-text); font: 500 11.5px "Noto Sans Telugu", sans-serif; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: var(--side-text); text-decoration: none; font-weight: 500; margin-bottom: 4px; transition: .15s; }
+  .nav a:hover { background: var(--side-2); color: #fff; }
+  .nav a.on { background: var(--side-2); color: #fff; }
+  .nav a.on svg { color: var(--orange); }
+  .nav svg { width: 18px; height: 18px; flex: none; }
+  .promo { margin-top: auto; background: var(--side-2); border-radius: 16px; padding: 16px; }
+  .promo .crown { font-size: 20px; }
+  .promo b { display: block; margin: 6px 0 4px; font-size: 14.5px; }
+  .promo p { margin: 0 0 12px; color: var(--side-text); font-size: 12.5px; line-height: 1.45; }
+  .btn-y { display: inline-flex; align-items: center; gap: 6px; background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 10px; text-decoration: none; border: 0; cursor: pointer; }
+
+  /* ---------- Main ---------- */
+  .main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 14px; background: var(--side); border-radius: 18px; padding: 10px 14px; color: #fff; }
+  .search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 10px; background: var(--side-2); border-radius: 12px; padding: 9px 14px; color: var(--side-text); }
+  .search input { flex: 1; background: none; border: 0; outline: 0; color: #fff; font: inherit; }
+  .top .spacer { flex: 1; }
+  .pill-dark { display: flex; align-items: center; gap: 8px; background: var(--side-2); border-radius: 12px; padding: 9px 14px; color: #e4e4e7; font-size: 13px; font-weight: 500; }
+  .bell { position: relative; width: 38px; height: 38px; display: grid; place-items: center; background: var(--side-2); border-radius: 12px; }
+  .bell .badge { position: absolute; top: 6px; right: 7px; min-width: 16px; height: 16px; border-radius: 9px; background: var(--orange); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--yellow), var(--orange)); display: grid; place-items: center; font-weight: 800; color: var(--ink); }
+  .who b { display: block; font-size: 13.5px; line-height: 1.1; }
+  .who small { color: var(--side-text); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+  .live-dot.off { background: #71717a; box-shadow: none; }
+
+  .panel { background: var(--bg); border-radius: 22px; padding: 26px 28px 30px; flex: 1; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .head p { margin: 4px 0 0; color: var(--muted); }
+  .btn-dark { display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; font-size: 13.5px; }
+  .btn-dark span { color: var(--yellow); font-size: 16px; line-height: 1; }
+  .banner { display: none; background: var(--peach); border: 1px solid var(--peach-2); color: #9a5a0c; padding: 10px 14px; border-radius: 12px; margin-bottom: 18px; font-size: 13.5px; }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px; }
+  .stat { position: relative; border-radius: var(--radius); padding: 18px 18px 16px; background: linear-gradient(160deg, #fffaf3, var(--peach)); border: 1px solid #fde9d0; overflow: hidden; min-height: 150px; }
+  .stat.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .stat .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #fff; border: 1px solid #f3e3cd; color: var(--orange); }
+  .stat.dark .ic { background: #2a2a2e; border-color: #2a2a2e; color: var(--yellow); }
+  .stat .k { margin-top: 14px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+  .stat.dark .k { color: #c4c4cc; }
+  .stat .v { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  .stat .d { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat .d b { color: var(--green); font-weight: 700; }
+  .stat.dark .d { color: #a1a1aa; }
+  .stat .spark { position: absolute; right: 14px; top: 66px; width: 40%; height: 46px; }
+  svg text { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .stat .menu { position: absolute; right: 14px; top: 14px; color: var(--muted); letter-spacing: 1px; font-weight: 800; }
+
+  /* Cards */
+  .row { display: grid; gap: 16px; margin-bottom: 16px; }
+  .row.r1 { grid-template-columns: 1.85fr 1fr; }
+  .row.r2 { grid-template-columns: 1.15fr 1fr 1.15fr; margin-bottom: 0; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; background: #fff; min-width: 0; }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .card-h h3 { margin: 0; font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .card-h h3 .hi { width: 30px; height: 30px; border-radius: 9px; background: var(--peach); color: var(--orange); display: grid; place-items: center; }
+  .card-h small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px; }
+  .tabs { display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
+  .tabs button { border: 0; background: none; font: 600 12.5px inherit; font-family: inherit; color: var(--ink-2); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .chip { border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+
+  /* Area chart */
+  #area { width: 100%; height: 270px; display: block; }
+  .tip { font: 700 11px "Plus Jakarta Sans", system-ui, sans-serif; }
+
+  /* Donut */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  #donut { width: 190px; height: 190px; flex: none; }
+  .legend { flex: 1; display: grid; gap: 10px; }
+  .legend div { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .legend span { flex: 1; color: var(--ink-2); }
+  .legend b { font-weight: 700; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 0 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: var(--soft); }
+  .crop { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .crop-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--soft); display: grid; place-items: center; font-size: 15px; }
+  .cold { font-weight: 700; color: var(--blue); }
+  .cold.severe { color: var(--red); }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .b-ok { background: var(--green-bg); color: var(--green); }
+  .b-demo { background: var(--peach); color: #c26a00; }
+  .b-fail { background: var(--red-bg); color: var(--red); }
+  .viewall { color: var(--ink); font-weight: 600; font-size: 13px; text-decoration: none; }
+
+  /* List */
+  .list > div { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .list > div:last-child { border-bottom: 0; }
+  .avt { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .list .t { flex: 1; min-width: 0; }
+  .list .t b { display: block; font-size: 13.5px; }
+  .list .t small { color: var(--muted); font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .r { text-align: right; }
+  .list .r .when { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 3px; }
+  .empty { color: var(--muted); text-align: center; padding: 30px 0; font-size: 13px; }
+
+  #map { height: 268px; border-radius: 14px; overflow: hidden; background: #f3f4f6; }
+  .leaflet-container { font-family: inherit; }
+  .map-tip { background: var(--ink) !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font: 600 12px "Plus Jakarta Sans", sans-serif !important; padding: 6px 10px !important; box-shadow: 0 6px 16px rgba(0,0,0,.25) !important; }
+  .map-tip::before { border-top-color: var(--ink) !important; }
+
+  /* Modal */
+  .modal { position: fixed; inset: 0; background: rgba(14,14,16,.55); display: none; place-items: center; z-index: 2000; padding: 20px; }
+  .modal.show { display: grid; }
+  .sheet { background: #fff; border-radius: 22px; width: min(460px, 100%); padding: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .sheet h4 { margin: 0 0 4px; font-size: 17px; }
+  .sheet .meta { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+  .phone { background: #e9eef3; border-radius: 16px; padding: 14px; }
+  .bubble { background: #fff; border-radius: 14px 14px 14px 4px; padding: 12px 14px; white-space: pre-wrap; font-size: 14px; line-height: 1.55; box-shadow: 0 1px 1px rgba(0,0,0,.06); max-height: 52vh; overflow: auto; }
+  .sheet .close { margin-top: 14px; width: 100%; justify-content: center; }
+
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  @media (max-width: 1180px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .row.r1, .row.r2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; padding: 10px; }
+    .side { display: none; }
+    .search, .who div { display: none; }
+    .panel { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="side">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 4L12 6.5 14.5 4M9.5 20L12 17.5l2.5 2.5"/></svg>
+      </div>
+      <div><b>Manchu Mitra</b><small>మంచు మిత్ర</small></div>
+    </div>
+    <nav class="nav">
+      <a href="#top" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</a>
+      <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Analytics</a>
+      <a href="#alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>Alerts</a>
+      <a href="#crops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22V12"/><path d="M12 12C12 7 8 4 3 4c0 5 4 8 9 8zM12 12c0-5 4-8 9-8 0 5-4 8-9 8z"/></svg>Crops</a>
+      <a href="#messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Messages</a>
+      <a href="#map-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Farm Map</a>
+      <a href="#how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>How it works</a>
+    </nav>
+    <div class="promo">
+      <div class="crown">❄️</div>
+      <b>Try it on Telegram</b>
+      <p>Register your farm and get a demo frost alert in Telugu, Hindi or English.</p>
+      <a class="btn-y" id="bot-link" href="#" target="_blank" rel="noopener">Open Bot →</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main" id="top">
+    <div class="top">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" placeholder="Filter alerts by crop or language…">
+      </label>
+      <div class="spacer"></div>
+      <div class="pill-dark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span id="range">Last 14 days</span>
+      </div>
+      <div class="bell" title="Alerts in last 24 h">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        <span class="badge" id="bell-n">0</span>
+      </div>
+      <div class="who">
+        <div class="av">MM</div>
+        <div><b>Control Room</b><small><span class="live-dot" id="dot"></span><span id="updated">connecting…</span></small></div>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="head">
+        <div>
+          <h1>Frost Alert Dashboard</h1>
+          <p>Track cold-night warnings sent to farmers in real time.</p>
+        </div>
+        <a class="btn-dark" id="bot-link-2" href="#" target="_blank" rel="noopener"><span>+</span> Register a Farm</a>
+      </div>
+
+      <div class="banner" id="banner"></div>
+
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat dark">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg></div>
+          <span class="menu">⋮</span>
+          <div class="k">Farmers Registered</div>
+          <div class="v" id="s-farmers">–</div>
+          <div class="d" id="s-farmers-d">&nbsp;</div>
+          <svg class="spark" id="sp1"></svg>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></div>
+          <span class="menu">⋮</span>
+          <div class="k">Total Alerts Sent</div>
+          <div class="v" id="s-alerts">–</div>
+          <div class="d" id="s-alerts-d">&nbsp;</div>
+          <svg class="spark" id="sp2"></svg>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <span class="menu">⋮</span>
+          <div class="k">Alerts in Last 24 h</div>
+          <div class="v" id="s-24h">–</div>
+          <div class="d" id="s-24h-d">&nbsp;</div>
+          <svg class="spark" id="sp3"></svg>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 14.8V4a2 2 0 10-4 0v10.8a4 4 0 104 0z"/></svg></div>
+          <span class="menu">⋮</span>
+          <div class="k">Coldest Night Warned</div>
+          <div class="v" id="s-low">–</div>
+          <div class="d">forecast minimum</div>
+          <svg class="spark" id="sp4"></svg>
+        </div>
+      </div>
+
+      <!-- Row 1 -->
+      <div class="row r1">
+        <div class="card" id="overview">
+          <div class="card-h">
+            <h3><span class="hi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+              <span>Alerts Overview<small>Alerts sent and coldest forecast per day</small></span></h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="tabs"><button class="on" data-m="alerts">Alerts</button><button data-m="temp">Temperature</button></div>
+              <span class="chip">14 days</span>
+            </div>
+          </div>
+          <svg id="area"></svg>
+        </div>
+        <div class="card" id="crops">
+          <div class="card-h"><h3><span class="hi">🌱</span>Farmers by Crop</h3><span class="chip">All time</span></div>
+          <div class="donut-wrap"><svg id="donut" viewBox="0 0 200 200"></svg><div class="legend" id="legend"></div></div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="row r2">
+        <div class="card" id="alerts">
+          <div class="card-h"><h3><span class="hi">❄️</span>Latest Alerts</h3><a class="viewall" href="#messages">View All →</a></div>
+          <table>
+            <thead><tr><th>Crop</th><th>Language</th><th>Temp</th><th>Status</th></tr></thead>
+            <tbody id="tbl"></tbody>
+          </table>
+        </div>
+        <div class="card" id="messages">
+          <div class="card-h"><h3><span class="hi">💬</span>Recent Messages</h3><a class="viewall" href="#alerts">View All →</a></div>
+          <div class="list" id="list"></div>
+        </div>
+        <div class="card" id="map-card">
+          <div class="card-h"><h3><span class="hi">📍</span>Farmers by Location</h3><span class="chip">~1 km accuracy</span></div>
+          <div id="map"></div>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="card" id="how" style="margin-top:16px">
+        <div class="card-h"><h3><span class="hi">⚙️</span>How it works <small style="display:inline;margin-left:6px">built on AWS</small></h3></div>
+        <div class="flow" id="flow"></div>
+      </div>
+
+      <footer>
+        <span>Built on AWS for WeMakeDevs Winter Hacks 2026 · Forecast data: Open-Meteo · Map: © OpenStreetMap contributors</span>
+        <span>Auto-refreshes every 15 seconds</span>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h4 id="m-title">Alert</h4>
+    <div class="meta" id="m-meta"></div>
+    <div class="phone"><div class="bubble" id="m-body"></div></div>
+    <button class="btn-dark close" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<style>
+  .flow { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
+  .node { flex: 1; min-width: 130px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--soft); }
+  .node.aws { background: var(--peach); border-color: #fde3c2; }
+  .node b { display: block; font-size: 13px; }
+  .node.aws b::before { content: "AWS · "; color: var(--orange); font-weight: 800; font-size: 11px; }
+  .node span { color: var(--ink-2); font-size: 12px; line-height: 1.4; display: block; margin-top: 3px; }
+  .arr { align-self: center; color: var(--orange); padding: 0 6px; font-weight: 800; }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ================= SETTINGS: edit these two lines =================
+const API_URL = "https://yewwlv4flca5spenwj2jlshryu0lagts.lambda-url.ap-south-1.on.aws/";            // your dashboard_api Function URL
+const BOT_USERNAME = "manchu_mitra_bot";       // your bot's username without @, e.g. "manchu_mitra_bot"
+// ==================================================================
+
+const CROPS = {
+  paddy:     { en: "Paddy",     te: "వరి",       icon: "🌾" },
+  groundnut: { en: "Groundnut", te: "వేరుశనగ",   icon: "🥜" },
+  chickpea:  { en: "Chickpea",  te: "శనగ",       icon: "🫘" },
+  maize:     { en: "Maize",     te: "మొక్కజొన్న", icon: "🌽" },
+  tomato:    { en: "Tomato",    te: "టమాటా",     icon: "🍅" },
+  chilli:    { en: "Chilli",    te: "మిరప",      icon: "🌶️" },
+};
+const LANGS = { te: "Telugu", hi: "Hindi", en: "English" };
+const PALETTE = ["#f7931e", "#ffcb3d", "#18181b", "#a1a1aa", "#ffb547", "#d4d4d8"];
+const AV = [["#fff1e0", "#c26a00"], ["#fff8d6", "#8a6a00"], ["#f1f1f3", "#18181b"], ["#eaf1ff", "#2563eb"]];
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cropName = (k) => (CROPS[k] || { en: k || "?" }).en;
+const cropIcon = (k) => (CROPS[k] || { icon: "🌱" }).icon;
+let DATA = null, MODE = "alerts";
+
+// ---------- Sample data (preview mode) ----------
+function sampleData() {
+  const now = Math.floor(Date.now() / 1000), day = 86400;
+  const te = (t, crop) => `❄️ చలి రాత్రి హెచ్చరిక\n⚠️ మంచు ప్రమాదం – ఈరోజే జాగ్రత్తలు తీసుకోండి\n\nమీ పొలం దగ్గర కనిష్ఠ ఉష్ణోగ్రత: ${t}°C\nమీ పంట: ${crop}\n\nఏం చేయాలి:\n• సాయంత్రం తేలికపాటి నీరు పెట్టండి – తడి నేల వేడిని నిలుపుతుంది.\n• నారుమడులు, చిన్న మొక్కలను రాత్రంతా గడ్డి లేదా గోనె సంచులతో కప్పండి.\n• అర్ధరాత్రి నుండి తెల్లవారుజాము వరకు తేలికపాటి పొగ పెట్టండి.\n\n– మంచు మిత్ర 🌾`;
+  const alerts = [
+    { created_at: now - 40, min_temp: 1.5, crop: "tomato", language: "te", simulated: true, delivered: true, lat: 14.47, lon: 78.82, message: te("1.5", "టమాటా") },
+    { created_at: now - 3 * 3600, min_temp: 3.2, crop: "groundnut", language: "te", simulated: false, delivered: true, lat: 14.21, lon: 78.75, message: te("3.2", "వేరుశనగ") },
+    { created_at: now - 6 * 3600, min_temp: 3.9, crop: "chickpea", language: "hi", simulated: false, delivered: true, lat: 15.83, lon: 78.04, message: "❄️ ठंडी रात की चेतावनी\n\nआपके खेत के पास न्यूनतम तापमान: 3.9°C\nआपकी फसल: चना\n\nक्या करें:\n• शाम को हल्की सिंचाई करें।\n• छोटे पौधों को रात भर ढकें।\n• सुबह से पहले हल्का धुआँ करें।" },
+    { created_at: now - 1.2 * day, min_temp: 2.8, crop: "chilli", language: "te", simulated: false, delivered: true, lat: 13.63, lon: 79.42, message: te("2.8", "మిరప") },
+    { created_at: now - 2.1 * day, min_temp: 3.5, crop: "paddy", language: "en", simulated: false, delivered: false, lat: 12.97, lon: 77.59, message: "❄️ COLD NIGHT ALERT\n\nLowest temperature near your farm: 3.5°C\nYour crop: Paddy" },
+  ];
+  const counts = [0, 1, 0, 2, 1, 3, 2, 1, 4, 3, 2, 5, 3, 4], temps = [null, 4, null, 3.6, 3.9, 2.9, 3.4, 3.8, 2.4, 2.7, 3.1, 1.9, 2.8, 1.5], farm = [3, 4, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21];
+  const daily = counts.map((c, i) => ({ date: new Date(Date.now() - (13 - i) * day * 1000).toISOString().slice(0, 10), alerts: c, min_temp: temps[i], farmers: farm[i] }));
+  return {
+    generated_at: now, daily,
+    stats: { farmers: 21, active: 19, alerts_total: 31, alerts_24h: 4, real_alerts: 24, lowest_temp: 1.5 },
+    crops: { tomato: 6, groundnut: 5, chilli: 4, paddy: 3, chickpea: 2, maize: 1 },
+    languages: { te: 15, hi: 4, en: 2 },
+    farmers: [
+      { lat: 14.47, lon: 78.82, crop: "tomato", language: "te", active: true },
+      { lat: 14.21, lon: 78.75, crop: "groundnut", language: "te", active: true },
+      { lat: 13.63, lon: 79.42, crop: "chilli", language: "te", active: true },
+      { lat: 15.83, lon: 78.04, crop: "chickpea", language: "hi", active: true },
+      { lat: 12.97, lon: 77.59, crop: "paddy", language: "en", active: false },
+      { lat: 16.51, lon: 80.64, crop: "maize", language: "te", active: true },
+    ],
+    alerts,
+  };
+}
+
+// ---------- Charts (plain SVG, no library) ----------
+function sizeOf(svg) { const r = svg.getBoundingClientRect(); return [Math.max(r.width, 10), Math.max(r.height, 10)]; }
+function pathFrom(pts) {
+  if (!pts.length) return "";
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2;
+    d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`;
+  }
+  return d;
+}
+
+function spark(id, values, dark) {
+  const svg = $(id); const [w, h] = sizeOf(svg);
+  const v = values.map(x => x ?? 0); const max = Math.max(1, ...v), min = Math.min(0, ...v);
+  const pts = v.map((y, i) => [(i / Math.max(1, v.length - 1)) * (w - 4) + 2, h - 4 - ((y - min) / (max - min || 1)) * (h - 10)]);
+  const line = pathFrom(pts), gid = id + "g";
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark ? "#ffcb3d" : "#f7931e"}" stop-opacity=".45"/><stop offset="1" stop-color="${dark ? "#ffcb3d" : "#f7931e"}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${pts.at(-1)[0]},${h} L${pts[0][0]},${h} Z" fill="url(#${gid})"/>
+    <path d="${line}" fill="none" stroke="${dark ? "#ffcb3d" : "#f7931e"}" stroke-width="2.2" stroke-linecap="round"/>`;
+}
+
+function area() {
+  const svg = $("area"); const [w, h] = sizeOf(svg);
+  const daily = DATA.daily || [];
+  const isT = MODE === "temp";
+  const vals = daily.map(d => isT ? d.min_temp : d.alerts);
+  const L = 38, R = 12, T = 18, B = 28, iw = w - L - R, ih = h - T - B;
+  let lo, hi;
+  if (isT) { const real = vals.filter(v => v != null); lo = Math.floor(Math.min(0, ...real, 0)); hi = Math.ceil(Math.max(6, ...real)); }
+  else { lo = 0; hi = Math.max(4, Math.ceil(Math.max(...vals) * 1.25 / 4) * 4); }
+  const X = (i) => L + (i / Math.max(1, daily.length - 1)) * iw;
+  const Y = (v) => T + ih - ((v - lo) / (hi - lo || 1)) * ih;
+  const pts = []; daily.forEach((d, i) => { const v = vals[i]; if (v != null) pts.push([X(i), Y(v), v, d.date]); });
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, y = Y(v);
+    g += `<line x1="${L}" x2="${w - R}" y1="${y}" y2="${y}" stroke="#f0f0f2" ${k ? 'stroke-dasharray="4 4"' : ""}/>
+          <text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8a8a93">${isT ? v.toFixed(0) + "°" : Math.round(v)}</text>`;
+  }
+  daily.forEach((d, i) => { if (i % 2 === 0 || i === daily.length - 1) {
+    const dt = new Date(d.date + "T00:00:00");
+    g += `<text x="${X(i)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8a8a93">${dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</text>`; } });
+  let shape = "";
+  if (pts.length) {
+    const line = pathFrom(pts.map(p => [p[0], p[1]]));
+    shape = `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7931e" stop-opacity=".35"/><stop offset="1" stop-color="#f7931e" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line} L${pts.at(-1)[0]},${T + ih} L${pts[0][0]},${T + ih} Z" fill="url(#ag)"/>
+      <path d="${line}" fill="none" stroke="#f7931e" stroke-width="2.6" stroke-linecap="round"/>`;
+    // highlight: peak alerts or coldest night
+    const best = pts.reduce((a, b) => (isT ? b[2] < a[2] : b[2] > a[2]) ? b : a);
+    const label = isT ? best[2].toFixed(1) + "°C" : best[2] + (best[2] === 1 ? " alert" : " alerts");
+    const tw = label.length * 7 + 18;
+    shape += `<line x1="${best[0]}" x2="${best[0]}" y1="${best[1]}" y2="${T + ih}" stroke="#f7931e" stroke-dasharray="3 4"/>
+      <circle cx="${best[0]}" cy="${best[1]}" r="5.5" fill="#fff" stroke="#f7931e" stroke-width="3"/>
+      <rect x="${best[0] - tw / 2}" y="${best[1] - 36}" width="${tw}" height="24" rx="7" fill="#18181b"/>
+      <text class="tip" x="${best[0]}" y="${best[1] - 20}" text-anchor="middle" fill="#fff">${label}</text>`;
+  } else {
+    shape = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#8a8a93" font-size="13">No data yet</text>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.innerHTML = g + shape;
+}
+
+function donut(counts) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, e) => s + e[1], 0);
+  const cx = 100, cy = 100, r = 72, sw = 30, C = 2 * Math.PI * r;
+  let off = 0, rings = "";
+  entries.forEach(([k, n], i) => {
+    const len = (n / (total || 1)) * C;
+    rings += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${PALETTE[i % PALETTE.length]}" stroke-width="${sw}"
+      stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    off += len;
+  });
+  if (!total) rings = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f0f0f2" stroke-width="${sw}"/>`;
+  $("donut").innerHTML = rings + `<text x="100" y="98" text-anchor="middle" font-size="30" font-weight="800" fill="#18181b">${total}</text>
+    <text x="100" y="120" text-anchor="middle" font-size="12" fill="#8a8a93">Farmers</text>`;
+  $("legend").innerHTML = entries.map(([k, n], i) =>
+    `<div><i style="background:${PALETTE[i % PALETTE.length]}"></i><span>${esc(cropName(k))}</span><b>${Math.round(n / (total || 1) * 100)}%</b></div>`).join("")
+    || '<div class="empty">No farmers yet</div>';
+}
+
+// ---------- Table + list ----------
+function ago(ts) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago"; return Math.floor(s / 86400) + "d ago";
+}
+function statusBadge(a) {
+  if (!a.delivered) return '<span class="badge b-fail">Failed</span>';
+  if (a.simulated) return '<span class="badge b-demo">Demo</span>';
+  return '<span class="badge b-ok">Delivered</span>';
+}
+function filtered() {
+  const q = $("q").value.trim().toLowerCase();
+  if (!q) return DATA.alerts;
+  return DATA.alerts.filter(a => (cropName(a.crop) + " " + (LANGS[a.language] || "") + " " + (CROPS[a.crop]?.te || "")).toLowerCase().includes(q));
+}
+function tableAndList() {
+  const alerts = filtered();
+  $("tbl").innerHTML = alerts.slice(0, 6).map((a, i) => `<tr data-i="${DATA.alerts.indexOf(a)}">
+      <td><div class="crop"><span class="crop-ic">${cropIcon(a.crop)}</span>${esc(cropName(a.crop))}</div></td>
+      <td>${esc(LANGS[a.language] || a.language)}</td>
+      <td class="cold ${a.min_temp <= 2 ? "severe" : ""}">${a.min_temp != null ? a.min_temp.toFixed(1) + "°C" : "–"}</td>
+      <td>${statusBadge(a)}</td></tr>`).join("") || '<tr><td colspan="4" class="empty">No alerts yet. Send /simulate to the bot.</td></tr>';
+  $("list").innerHTML = alerts.slice(0, 5).map((a, i) => {
+    const [bg, fg] = AV[i % AV.length];
+    const firstTip = (a.message.split("\n").find(l => l.trim().startsWith("•")) || a.message.split("\n")[0] || "").replace("•", "").trim();
+    return `<div data-i="${DATA.alerts.indexOf(a)}"><span class="avt" style="background:${bg};color:${fg}">${cropIcon(a.crop)}</span>
+      <span class="t"><b>${esc(cropName(a.crop))} farmer · ${esc(LANGS[a.language] || a.language)}</b><small>${esc(firstTip)}</small></span>
+      <span class="r"><span class="when">${ago(a.created_at)}</span>${statusBadge(a)}</span></div>`;
+  }).join("") || '<div class="empty">No messages yet</div>';
+  document.querySelectorAll("#tbl tr[data-i], #list > div[data-i]").forEach(el => el.onclick = () => openModal(DATA.alerts[+el.dataset.i]));
+}
+
+function openModal(a) {
+  $("m-title").textContent = `${cropIcon(a.crop)} ${cropName(a.crop)} · ${a.min_temp?.toFixed(1)}°C`;
+  $("m-meta").textContent = `${LANGS[a.language] || a.language} · ${new Date(a.created_at * 1000).toLocaleString("en-IN")} · ${a.simulated ? "demo alert" : "real forecast"}`;
+  $("m-body").textContent = a.message;
+  $("modal").classList.add("show");
+}
+function closeModal() { $("modal").classList.remove("show"); }
+$("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
+
+// ---------- Map ----------
+let map = null, layer = null, fitted = false;
+function initMap() {
+  if (!window.L) return;
+  map = L.map("map", { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView([15.5, 79], 6);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+}
+function drawMap() {
+  if (!map) return;
+  layer.clearLayers();
+  const now = DATA.generated_at;
+  const hot = new Set(DATA.alerts.filter(a => now - a.created_at < 86400 && a.lat != null).map(a => a.lat + "," + a.lon));
+  const pts = [];
+  DATA.farmers.forEach(f => {
+    const isHot = hot.has(f.lat + "," + f.lon);
+    if (isHot) L.circleMarker([f.lat, f.lon], { radius: 15, color: "#f7931e", weight: 2, fillColor: "#f7931e", fillOpacity: .15 }).addTo(layer);
+    L.circleMarker([f.lat, f.lon], { radius: 6.5, color: "#fff", weight: 2, fillColor: isHot ? "#f7931e" : (f.active ? "#18181b" : "#a1a1aa"), fillOpacity: 1 })
+      .bindTooltip(`${cropIcon(f.crop)} ${cropName(f.crop)} · ${LANGS[f.language] || f.language}${isHot ? " · alerted" : ""}`, { direction: "top", className: "map-tip", offset: [0, -6] })
+      .addTo(layer);
+    pts.push([f.lat, f.lon]);
+  });
+  if (pts.length && !fitted) { map.fitBounds(pts, { padding: [40, 40], maxZoom: 9 }); fitted = true; }
+}
+
+// ---------- How it works ----------
+$("flow").innerHTML = [
+  ["", "Telegram bot", "Farmer picks language, shares farm location, chooses crop"],
+  ["aws", "Lambda", "bot_webhook registers the farmer"],
+  ["aws", "DynamoDB", "Farmers and Alerts tables"],
+  ["aws", "EventBridge", "Runs the check every 6 hours"],
+  ["aws", "Lambda", "frost_checker reads the 24 h forecast"],
+  ["aws", "Bedrock", "Nova Lite writes crop tips in the farmer's language"],
+  ["", "Alert", "Reaches the farmer before the cold night"],
+].map(([c, b, s], i) => (i ? '<span class="arr">→</span>' : "") + `<div class="node ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+
+// ---------- Render ----------
+function pct(now, before) { return before ? Math.round(((now - before) / before) * 100) : null; }
+function render() {
+  const s = DATA.stats, d = DATA.daily || [];
+  $("s-farmers").textContent = s.farmers;
+  const f7 = d.length > 7 ? pct(s.farmers, d[d.length - 8].farmers) : null;
+  $("s-farmers-d").innerHTML = f7 != null && f7 > 0 ? `<b>↑ ${f7}%</b> this week · ${s.active} alerts on` : `${s.active} with alerts on`;
+  $("s-alerts").textContent = s.alerts_total;
+  $("s-alerts-d").textContent = `${s.real_alerts} real · ${s.alerts_total - s.real_alerts} demo`;
+  $("s-24h").textContent = s.alerts_24h;
+  $("s-24h-d").textContent = "delivered via Telegram";
+  $("s-low").textContent = s.lowest_temp != null ? s.lowest_temp.toFixed(1) + "°C" : "–";
+  $("bell-n").textContent = s.alerts_24h;
+  spark("sp1", d.map(x => x.farmers), true);
+  spark("sp2", d.reduce((acc, x) => (acc.push((acc.at(-1) || 0) + x.alerts), acc), []));
+  spark("sp3", d.map(x => x.alerts));
+  spark("sp4", d.map(x => x.min_temp == null ? null : -x.min_temp).map(v => v ?? Math.min(...d.filter(x => x.min_temp != null).map(x => -x.min_temp), 0)));
+  area();
+  donut(DATA.crops);
+  tableAndList();
+  drawMap();
+}
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); MODE = b.dataset.m; if (DATA) area();
+});
+$("q").oninput = () => DATA && tableAndList();
+window.addEventListener("resize", () => DATA && render());
+if (BOT_USERNAME) { $("bot-link").href = $("bot-link-2").href = "https://t.me/" + BOT_USERNAME; }
+else { $("bot-link").onclick = $("bot-link-2").onclick = (e) => { e.preventDefault(); alert("Set BOT_USERNAME in index.html to link your Telegram bot."); }; }
+
+async function refresh() {
+  if (!API_URL) {
+    DATA = sampleData(); render();
+    $("banner").style.display = "block";
+    $("banner").textContent = "Preview mode: showing sample data. Paste your dashboard_api Function URL into API_URL in index.html to go live.";
+    $("dot").classList.add("off"); $("updated").textContent = "Sample data";
+    return;
+  }
+  try {
+    const r = await fetch(API_URL, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json(); render();
+    $("banner").style.display = "none";
+    $("dot").classList.remove("off");
+    $("updated").textContent = "Live · " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  } catch (e) {
+    $("dot").classList.add("off"); $("updated").textContent = "Offline";
+    $("banner").style.display = "block"; $("banner").textContent = "Couldn't reach the API (" + e.message + "). Retrying…";
+  }
+}
+
+initMap();
+refresh();
+if (API_URL) setInterval(refresh, 15000);
+</script>
+</body>
+</html>

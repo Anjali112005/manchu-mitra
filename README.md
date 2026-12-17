@@ -34,7 +34,8 @@ Amplify Hosting ──► dashboard (farmers, alerts, demo trigger)
 | Amazon DynamoDB | Farmers and alerts |
 | Amazon EventBridge Scheduler | Periodic forecast checks |
 | Amazon Bedrock | Crop-specific advice in Telugu / Hindi / English |
-| AWS Amplify Hosting | Dashboard |
+| AWS Amplify Hosting | Live dashboard (`dashboard/index.html`) |
+| Lambda Function URLs | Telegram webhook endpoint, dashboard API |
 | Amazon CloudWatch | Logs |
 
 ## Setup
@@ -48,6 +49,7 @@ _(to be completed)_
 ## Status
 
 - [x] Day 1: Telegram registration bot (language → location → crop)
-- [ ] Day 2: Frost checker + Bedrock advice + alerts + demo mode
-- [ ] Day 3: Dashboard, end-to-end testing
+- [x] Day 2: Frost checker + Bedrock advice + alerts + demo mode (/simulate)
+- [x] Day 3: Live dashboard (dashboard_api Lambda + Amplify page)
+- [ ] End-to-end testing
 - [ ] Day 4: Demo video and submission
