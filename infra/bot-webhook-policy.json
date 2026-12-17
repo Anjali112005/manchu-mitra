@@ -9,7 +9,7 @@
         "dynamodb:PutItem",
         "dynamodb:UpdateItem"
       ],
-      "Resource": "arn:aws:dynamodb:ap-south-1:YOUR_ACCOUNT_ID:table/Farmers"
+      "Resource": "arn:aws:dynamodb:ap-south-1:454283815963:table/Farmers"
     }
   ]
 }
