@@ -8,7 +8,7 @@ Built on AWS for **WeMakeDevs × AWS Winter Hacks** (Bharat Builds Tour), Dec 17
 
 - 🤖 **Try the bot:** [t.me/manchu_mitra_bot](https://t.me/manchu_mitra_bot)
 - 📊 **Live dashboard:** [manchu-mitra-dashboard.amplify.app](https://manchu-mitra-dashboard.amplify.app/)
-- 🎬 **Demo video:** _add YouTube link_
+- 🎬 **Demo video:** [https://youtu.be/NlrPqpSbtNE?si=cEB6js8f7BsxahWf](https://youtu.be/NlrPqpSbtNE?si=cEB6js8f7BsxahWf)
 
 ---
 
@@ -147,7 +147,7 @@ Forecast data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Map data: © [
 
 **NEELAM ANJALI**
 
-- GitHub: [@YOUR-GITHUB-USERNAME](https://github.com/YOUR-GITHUB-USERNAME)
-- LinkedIn: [Neelam Anjali](YOUR-LINKEDIN-URL)
+- GitHub: [@Anjali112005](https://github.com/Anjali112005)
+- LinkedIn: [Neelam Anjali](https://www.linkedin.com/in/anjali-neelam-a1a1422a6/)
 
-Made with ❄️ for the farmers of Andhra Pradesh and beyond.
+Made with ❄️ for the farmers.
