@@ -49,16 +49,23 @@ def lambda_handler(event, context):
     if method == "OPTIONS":
         return {"statusCode": 204, "headers": HEADERS, "body": ""}
 
+    params = (event or {}).get("queryStringParameters") or {}
+    try:
+        days = int(params.get("days", 14))
+    except (TypeError, ValueError):
+        days = 14
+    days = days if days in (7, 14, 30) else 14
+
     farmers = [x for x in scan_all(FARMERS) if x.get("step") == "DONE"]
     alerts = sorted(scan_all(ALERTS), key=lambda a: int(a.get("created_at", 0)), reverse=True)
     now = int(time.time())
 
-    # Last 14 days (IST) for charts: alerts per day, coldest forecast per day, farmers registered so far
+    # Last N days (IST) for charts: alerts per day, coldest forecast per day, farmers registered so far
     ist = timezone(timedelta(hours=5, minutes=30))
     today = datetime.fromtimestamp(now, ist).date()
     day_of = lambda ts: datetime.fromtimestamp(int(ts), ist).date()
     daily = []
-    for i in range(13, -1, -1):
+    for i in range(days - 1, -1, -1):
         d = today - timedelta(days=i)
         day_alerts = [a for a in alerts if day_of(a.get("created_at", 0)) == d]
         daily.append({
@@ -69,6 +76,7 @@ def lambda_handler(event, context):
         })
 
     body = {
+        "days": days,
         "daily": daily,
         "generated_at": now,
         "stats": {
@@ -104,7 +112,7 @@ def lambda_handler(event, context):
                 "lon": round(f(a["lon"]), 2) if "lon" in a else None,
                 "message": a.get("message", ""),
             }
-            for a in alerts[:30]
+            for a in alerts[:200]
         ],
     }
     return {"statusCode": 200, "headers": HEADERS, "body": json.dumps(body, ensure_ascii=False)}

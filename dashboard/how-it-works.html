@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Manchu Mitra</title>
+<meta name="description" content="Manchu Mitra: frost and cold-night alerts for small farmers, in their own language. Built on AWS.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="how">
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <section class="panel">
+      <div class="banner" id="banner"></div>
+      <div class="head">
+        <div><h1>How it works</h1><p>From a farmer's phone to a warning before the cold night, all serverless on AWS.</p></div>
+        <div class="actions"><a class="btn-line gh-link" href="#">⌥ View code on GitHub</a><a class="btn-dark bot-link" href="#"><span>→</span> Try the bot</a></div>
+      </div>
+
+      <div class="steps" style="margin-bottom:16px">
+        <div class="step"><div class="n">1</div><b>Register</b><p>The farmer opens the Telegram bot, picks Telugu, Hindi or English, shares the farm location with one tap and chooses a crop.</p></div>
+        <div class="step"><div class="n">2</div><b>Check</b><p>Every 6 hours, Amazon EventBridge runs a Lambda that reads the next-24-hour forecast for every farm from Open-Meteo.</p></div>
+        <div class="step"><div class="n">3</div><b>Alert</b><p>If the night will drop to 4°C or below, Amazon Bedrock writes 3 crop-specific tips in the farmer's language and the alert goes out on Telegram.</p></div>
+        <div class="step"><div class="n">4</div><b>Monitor</b><p>Each alert is logged in DynamoDB (max one per farm per night) and appears on this dashboard, hosted on AWS Amplify.</p></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-h"><h3><span class="hi">🗺️</span><span>Architecture<small>Click the diagram to enlarge</small></span></h3><a class="chip" href="assets/architecture.png" download>⬇ Download PNG</a></div>
+        <img class="diagram" id="diagram" src="assets/architecture.png" alt="Manchu Mitra architecture: Telegram bot, AWS Lambda, DynamoDB, EventBridge, Open-Meteo, Amazon Bedrock, Amplify">
+      </div>
+
+      <div class="row r1">
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">☁️</span>AWS services used</h3></div>
+          <div class="tbl-wrap"><table><thead><tr><th>Service</th><th>What it does here</th></tr></thead><tbody>
+            <tr><td><b>AWS Lambda</b> · bot_webhook</td><td>Receives Telegram messages through a Function URL, checks the secret header, runs registration</td></tr>
+            <tr><td><b>Amazon DynamoDB</b> · Farmers</td><td>Farm location, crop, language and whether alerts are on</td></tr>
+            <tr><td><b>Amazon EventBridge Scheduler</b></td><td>Starts the frost check every 6 hours</td></tr>
+            <tr><td><b>AWS Lambda</b> · frost_checker</td><td>Reads forecasts, decides who needs an alert, sends and logs it</td></tr>
+            <tr><td><b>Amazon Bedrock</b> · Nova Lite</td><td>Writes 3 low-cost, crop-specific tips in Telugu, Hindi or English</td></tr>
+            <tr><td><b>Amazon DynamoDB</b> · Alerts</td><td>Alert log, and stops duplicate alerts for the same farm on the same night</td></tr>
+            <tr><td><b>AWS Lambda</b> · dashboard_api</td><td>Read-only data for this dashboard, with no names or chat IDs</td></tr>
+            <tr><td><b>AWS Amplify Hosting</b></td><td>Hosts this dashboard</td></tr>
+            <tr><td><b>Amazon CloudWatch · IAM</b></td><td>Logs for every function, and a least-privilege role per function</td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">📱</span>Try it yourself</h3></div>
+          <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+            <img class="qr" src="assets/bot-qr.png" alt="QR code to open the Manchu Mitra Telegram bot">
+            <div class="muted" style="flex:1;min-width:160px">Scan with your phone camera, or <a class="bot-link" href="#">open the bot</a>. Then send <b>/start</b>.</div>
+          </div>
+          <div class="cmd">
+            <code>/start</code><span>Register: language → location → crop</span>
+            <code>/status</code><span>See your crop, location and alert status</span>
+            <code>/simulate</code><span>Get a demo alert for a 2°C night</span>
+            <code>/simulate 0</code><span>Demo alert with frost-risk warning</span>
+            <code>/stop</code><span>Turn alerts off</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3><span class="hi">🧠</span>Design decisions</h3></div>
+        <div class="row r-half" style="margin:0">
+          <div class="prose">
+            <p><b>Telegram first.</b> SMS in India needs DLT registration and WhatsApp needs Meta approval, so neither fits a 4-day build. Only the sending step depends on the channel, so WhatsApp or SMS can be added later.</p>
+            <p><b>Neighbours share one forecast.</b> Farms are grouped on a ~1 km grid, so 100 farmers in one village need one weather call, not 100.</p>
+          </div>
+          <div class="prose">
+            <p><b>Always delivers.</b> If Bedrock is unavailable, the alert still goes out with built-in, crop-specific tips for 6 crops in Telugu, Hindi and English.</p>
+            <p><b>Demo mode.</b> <code>/simulate</code> sends a real alert from a simulated forecast, clearly marked as a demo, so the system can be shown on any day.</p>
+          </div>
+        </div>
+      </div>
+      <footer id="foot"></footer>
+    </section>
+  </div>
+</div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  MM.$("#diagram").onclick = () => MM.openSheet(`<h4>Architecture</h4><div class="meta">Manchu Mitra on AWS</div><img src="assets/architecture.png" alt="Architecture diagram" style="width:100%;border-radius:12px;border:1px solid #ececef"><div class="sheet-actions"><a class="btn-line" href="assets/architecture.png" download>⬇ Download</a><button class="btn-dark" onclick="MM.closeModal()">Close</button></div>`, true);
+  MM.onData(() => {});
+})();
+</script>
+</body>
+</html>

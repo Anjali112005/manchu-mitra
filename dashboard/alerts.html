@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts · Manchu Mitra</title>
+<meta name="description" content="Manchu Mitra: frost and cold-night alerts for small farmers, in their own language. Built on AWS.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="alerts">
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <section class="panel">
+      <div class="banner" id="banner"></div>
+      <div class="head">
+        <div><h1>Alerts</h1><p>Every cold-night alert sent to farmers, newest first. Click a row to read the exact message.</p></div>
+        <div class="actions">
+          <button class="btn-line" id="reset">✕ Clear filters</button>
+          <button class="btn-dark" id="csv"><span>⬇</span> Export CSV</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat dark"><div class="k" style="margin-top:0">Alerts shown</div><div class="v" id="c-shown">–</div><div class="d" id="c-of">&nbsp;</div></div>
+        <div class="stat"><div class="k" style="margin-top:0">Delivered (real forecast)</div><div class="v" id="c-real">–</div><div class="d">sent before a cold night</div></div>
+        <div class="stat"><div class="k" style="margin-top:0">Demo alerts</div><div class="v" id="c-demo">–</div><div class="d">sent with /simulate</div></div>
+        <div class="stat"><div class="k" style="margin-top:0">Failed</div><div class="v" id="c-fail">–</div><div class="d">couldn't reach Telegram</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <label class="field">🔎 <input id="f-q" placeholder="Search crop, language, message…"></label>
+          <select id="f-crop"><option value="">All crops</option></select>
+          <select id="f-lang"><option value="">All languages</option></select>
+          <div class="chips" id="f-status">
+            <button class="chip on" data-s="">All</button><button class="chip" data-s="delivered">Delivered</button>
+            <button class="chip" data-s="demo">Demo</button><button class="chip" data-s="failed">Failed</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th class="sort on" data-k="created_at">Time ↓</th><th>Crop</th><th>Language</th>
+              <th class="sort" data-k="min_temp">Min temp</th><th>First tip</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="pager"><span class="muted" id="p-info"></span><div class="btns" id="p-btns"></div></div>
+      </div>
+      <footer id="foot"></footer>
+    </section>
+  </div>
+</div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, cropName, cropIcon, langName, fmtT, statusBadge, statusOf, firstTip, ago, when } = MM;
+  const PER = 10;
+  const params = new URLSearchParams(location.search);
+  const st = { q: params.get("q") || "", crop: params.get("crop") || "", lang: params.get("lang") || "", status: params.get("status") || "", sort: "created_at", dir: -1, page: 1 };
+  $("#f-q").value = st.q;
+  $("#f-crop").innerHTML += Object.keys(MM.CROPS).map(k => `<option value="${k}">${MM.CROPS[k].icon} ${MM.CROPS[k].en}</option>`).join("");
+  $("#f-lang").innerHTML += Object.entries(MM.LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  $("#f-crop").value = st.crop; $("#f-lang").value = st.lang;
+  $$("#f-status .chip").forEach(c => c.classList.toggle("on", c.dataset.s === st.status));
+
+  function syncURL() {
+    const u = new URL(location.href);
+    ["q", "crop", "lang", "status"].forEach(k => st[k] ? u.searchParams.set(k, st[k]) : u.searchParams.delete(k));
+    history.replaceState(null, "", u);
+  }
+  function filtered(d) {
+    const q = st.q.toLowerCase();
+    return d.alerts.filter(a =>
+      (!st.crop || a.crop === st.crop) && (!st.lang || a.language === st.lang) && (!st.status || statusOf(a) === st.status) &&
+      (!q || (cropName(a.crop) + " " + langName(a.language) + " " + statusOf(a) + " " + (a.message || "")).toLowerCase().includes(q))
+    ).sort((a, b) => ((a[st.sort] ?? 0) - (b[st.sort] ?? 0)) * st.dir);
+  }
+  function render() {
+    const d = MM.data; if (!d) return;
+    const list = filtered(d), pages = Math.max(1, Math.ceil(list.length / PER));
+    st.page = Math.min(st.page, pages);
+    const slice = list.slice((st.page - 1) * PER, st.page * PER);
+    $("#c-shown").textContent = list.length; $("#c-of").textContent = `of ${d.alerts.length} loaded`;
+    $("#c-real").textContent = list.filter(a => statusOf(a) === "delivered").length;
+    $("#c-demo").textContent = list.filter(a => statusOf(a) === "demo").length;
+    $("#c-fail").textContent = list.filter(a => statusOf(a) === "failed").length;
+    $("#rows").innerHTML = slice.map(a => `<tr class="click" data-i="${d.alerts.indexOf(a)}">
+        <td><b>${esc(when(a.created_at))}</b><br><span class="muted" style="font-size:12px">${ago(a.created_at)}</span></td>
+        <td><div class="crop"><span class="crop-ic">${cropIcon(a.crop)}</span>${esc(cropName(a.crop))}</div></td>
+        <td>${esc(langName(a.language))}</td>
+        <td class="cold ${a.min_temp <= 2 ? "severe" : ""}">${fmtT(a.min_temp)}</td>
+        <td style="max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="muted">${esc(firstTip(a))}</td>
+        <td>${statusBadge(a)}</td><td><span class="viewall">Open →</span></td></tr>`).join("")
+      || `<tr><td colspan="7" class="empty">No alerts match these filters.</td></tr>`;
+    $$("#rows [data-i]").forEach(r => r.onclick = () => MM.openAlert(d.alerts[+r.dataset.i]));
+    $("#p-info").textContent = list.length ? `Showing ${(st.page - 1) * PER + 1}–${Math.min(st.page * PER, list.length)} of ${list.length}` : "";
+    let btns = `<button ${st.page === 1 ? "disabled" : ""} data-p="${st.page - 1}">← Prev</button>`;
+    for (let p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - st.page) <= 1) btns += `<button class="${p === st.page ? "on" : ""}" data-p="${p}">${p}</button>`;
+    else if (Math.abs(p - st.page) === 2) btns += `<button disabled>…</button>`;
+    btns += `<button ${st.page === pages ? "disabled" : ""} data-p="${st.page + 1}">Next →</button>`;
+    $("#p-btns").innerHTML = btns;
+    $$("#p-btns [data-p]").forEach(b => b.onclick = () => { st.page = +b.dataset.p; render(); });
+    $$("th.sort").forEach(th => { const on = th.dataset.k === st.sort; th.classList.toggle("on", on);
+      th.textContent = (th.dataset.k === "created_at" ? "Time" : "Min temp") + (on ? (st.dir < 0 ? " ↓" : " ↑") : ""); });
+  }
+  const change = () => { st.page = 1; syncURL(); render(); };
+  $("#f-q").addEventListener("input", e => { st.q = e.target.value.trim(); const top = $("#q"); if (top) top.value = st.q; change(); });
+  MM.onSearch(q => { st.q = q; $("#f-q").value = q; change(); });
+  $("#f-crop").onchange = e => { st.crop = e.target.value; change(); };
+  $("#f-lang").onchange = e => { st.lang = e.target.value; change(); };
+  $$("#f-status .chip").forEach(c => c.onclick = () => { $$("#f-status .chip").forEach(x => x.classList.remove("on")); c.classList.add("on"); st.status = c.dataset.s; change(); });
+  $$("th.sort").forEach(th => th.onclick = () => { if (st.sort === th.dataset.k) st.dir *= -1; else { st.sort = th.dataset.k; st.dir = th.dataset.k === "min_temp" ? 1 : -1; } render(); });
+  $("#reset").onclick = () => { Object.assign(st, { q: "", crop: "", lang: "", status: "", page: 1 }); $("#f-q").value = ""; const top = $("#q"); if (top) top.value = "";
+    $("#f-crop").value = ""; $("#f-lang").value = ""; $$("#f-status .chip").forEach(c => c.classList.toggle("on", c.dataset.s === "")); change(); MM.toast("Filters cleared"); };
+  $("#csv").onclick = () => MM.data && MM.exportAlerts(filtered(MM.data));
+  MM.onData(render);
+})();
+</script>
+</body>
+</html>

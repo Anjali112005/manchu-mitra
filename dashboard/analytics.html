@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics · Manchu Mitra</title>
+<meta name="description" content="Manchu Mitra: frost and cold-night alerts for small farmers, in their own language. Built on AWS.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="analytics">
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <section class="panel">
+      <div class="banner" id="banner"></div>
+      <div class="head">
+        <div><h1>Analytics</h1><p>Trends for the selected period. Change it with the date button at the top.</p></div>
+        <div class="actions">
+          <div class="tabs" id="days"><button data-d="7">7 days</button><button data-d="14">14 days</button><button data-d="30">30 days</button></div>
+          <button class="btn-dark" id="csv"><span>⬇</span> Export alerts</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat dark"><div class="k" style="margin-top:0">Alerts in period</div><div class="v" id="a-total">–</div><div class="d" id="a-avg">&nbsp;</div><svg class="spark" id="sp1"></svg></div>
+        <div class="stat"><div class="k" style="margin-top:0">Busiest day</div><div class="v" id="a-peak">–</div><div class="d" id="a-peak-d">&nbsp;</div></div>
+        <div class="stat"><div class="k" style="margin-top:0">Coldest forecast</div><div class="v" id="a-cold">–</div><div class="d" id="a-cold-d">&nbsp;</div></div>
+        <div class="stat"><div class="k" style="margin-top:0">Delivery rate</div><div class="v" id="a-rate">–</div><div class="d">alerts that reached Telegram</div></div>
+      </div>
+
+      <div class="row r-half">
+        <div class="card"><div class="card-h"><h3><span class="hi">🔔</span><span>Alerts per day<small>How many alerts went out each day</small></span></h3><span class="chip" data-range-label>14 days</span></div><svg class="area" id="ch-alerts"></svg></div>
+        <div class="card"><div class="card-h"><h3><span class="hi">🌡️</span><span>Coldest forecast per day<small>Lowest night temperature we warned about</small></span></h3><span class="chip" data-range-label>14 days</span></div><svg class="area" id="ch-temp"></svg></div>
+      </div>
+
+      <div class="row r-third">
+        <div class="card"><div class="card-h"><h3><span class="hi">🌱</span>Farmers by crop</h3></div><div class="donut-wrap"><svg class="donut" id="d-crop"></svg><div class="legend" id="l-crop"></div></div></div>
+        <div class="card"><div class="card-h"><h3><span class="hi">🗣️</span>Farmers by language</h3></div><div class="donut-wrap"><svg class="donut" id="d-lang"></svg><div class="legend" id="l-lang"></div></div></div>
+        <div class="card"><div class="card-h"><h3><span class="hi">✅</span>Alert outcome</h3></div><div class="donut-wrap"><svg class="donut" id="d-stat"></svg><div class="legend" id="l-stat"></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3><span class="hi">📋</span>Alerts by crop</h3><a class="viewall" href="alerts.html">Open alerts →</a></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Crop</th><th>Farms</th><th>Alerts</th><th>Coldest</th><th>Last alert</th><th></th></tr></thead><tbody id="by-crop"></tbody></table></div>
+      </div>
+      <footer id="foot"></footer>
+    </section>
+  </div>
+</div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, cropName, cropIcon, langName, fmtT, statusOf, ago } = MM;
+  function syncTabs() { $$("#days button").forEach(b => b.classList.toggle("on", +b.dataset.d === MM.days)); }
+  $$("#days button").forEach(b => b.onclick = () => { const r = document.querySelector(`#range-menu [data-days="${b.dataset.d}"]`); if (r) r.click(); });
+  $("#csv").onclick = () => MM.exportAlerts();
+  MM.onData(d => {
+    syncTabs();
+    const dl = d.daily || [], total = dl.reduce((s, x) => s + x.alerts, 0);
+    const since = d.generated_at - MM.days * 86400, inPeriod = d.alerts.filter(a => a.created_at >= since);
+    $("#a-total").textContent = total; $("#a-avg").textContent = (total / Math.max(1, dl.length)).toFixed(1) + " per day on average";
+    MM.spark($("#sp1"), dl.map(x => x.alerts), true);
+    const peak = dl.reduce((a, b) => b.alerts > (a ? a.alerts : -1) ? b : a, null);
+    $("#a-peak").textContent = peak && peak.alerts ? peak.alerts : "–";
+    $("#a-peak-d").textContent = peak && peak.alerts ? new Date(peak.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" }) : "no alerts yet";
+    const cold = dl.filter(x => x.min_temp != null).reduce((a, b) => !a || b.min_temp < a.min_temp ? b : a, null);
+    $("#a-cold").textContent = cold ? fmtT(cold.min_temp) : "–";
+    $("#a-cold-d").textContent = cold ? new Date(cold.date + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "no alerts yet";
+    const ok = inPeriod.filter(a => a.delivered).length;
+    $("#a-rate").textContent = inPeriod.length ? Math.round(ok / inPeriod.length * 100) + "%" : "–";
+    MM.area($("#ch-alerts"), dl, "alerts");
+    MM.area($("#ch-temp"), dl, "temp", "#2563eb");
+    MM.donut($("#d-crop"), $("#l-crop"), d.crops, cropName, "Farmers");
+    MM.donut($("#d-lang"), $("#l-lang"), d.languages, langName, "Farmers");
+    const outcome = inPeriod.reduce((m, a) => (m[statusOf(a)] = (m[statusOf(a)] || 0) + 1, m), {});
+    MM.donut($("#d-stat"), $("#l-stat"), outcome, k => ({ delivered: "Delivered (real)", demo: "Demo", failed: "Failed" }[k] || k), "Alerts");
+    $("#by-crop").innerHTML = Object.keys(d.crops).concat(Object.keys(MM.CROPS).filter(k => !d.crops[k])).filter((k, i, arr) => arr.indexOf(k) === i).map(k => {
+      const al = inPeriod.filter(a => a.crop === k), coldest = al.length ? Math.min(...al.map(a => a.min_temp)) : null, last = al.length ? Math.max(...al.map(a => a.created_at)) : null;
+      return { k, farms: d.crops[k] || 0, alerts: al.length, coldest, last };
+    }).filter(r => r.farms || r.alerts).sort((a, b) => b.alerts - a.alerts || b.farms - a.farms).map(r => `<tr class="click" data-crop="${r.k}">
+        <td><div class="crop"><span class="crop-ic">${cropIcon(r.k)}</span>${esc(cropName(r.k))}</div></td><td>${r.farms}</td><td><b>${r.alerts}</b></td>
+        <td class="cold ${r.coldest != null && r.coldest <= 2 ? "severe" : ""}">${fmtT(r.coldest)}</td><td class="muted">${r.last ? ago(r.last) : "–"}</td><td><span class="viewall">View →</span></td></tr>`).join("")
+      || '<tr><td colspan="6" class="empty">No data yet</td></tr>';
+    $$("#by-crop [data-crop]").forEach(r => r.onclick = () => location.href = "alerts.html?crop=" + r.dataset.crop);
+  });
+})();
+</script>
+</body>
+</html>

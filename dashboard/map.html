@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farm Map · Manchu Mitra</title>
+<meta name="description" content="Manchu Mitra: frost and cold-night alerts for small farmers, in their own language. Built on AWS.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="map">
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <section class="panel">
+      <div class="banner" id="banner"></div>
+      <div class="head">
+        <div><h1>Farm Map</h1><p>Every registered farm, shown at ~1 km accuracy. Orange rings are farms alerted in the last 24 hours.</p></div>
+        <div class="actions">
+          <button class="btn-line" id="fit">⤢ Fit all farms</button>
+          <button class="btn-dark" id="csv"><span>⬇</span> Export farms (CSV)</button>
+        </div>
+      </div>
+
+      <div class="row r-map">
+        <div class="card">
+          <div class="card-h">
+            <div class="chips" id="f-crop"></div>
+            <div class="chips" id="f-lang"></div>
+          </div>
+          <div class="map big" id="map"></div>
+          <div class="chips muted" style="margin-top:12px;font-size:12.5px;gap:18px">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#18181b;margin-right:6px"></span>Alerts on</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f7931e;margin-right:6px"></span>Alerted in last 24 h</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#a1a1aa;margin-right:6px"></span>Alerts off</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">🌾</span><span>Farms <small id="count">–</small></span></h3></div>
+          <div class="list farm-list" id="farms"></div>
+        </div>
+      </div>
+      <footer id="foot"></footer>
+    </section>
+  </div>
+</div>
+<script src="assets/config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, cropName, cropIcon, langName, AV } = MM;
+  const st = { crop: "", lang: "", q: "" };
+  let map = null, markers = [], first = true, shown = [];
+  const focus = new URLSearchParams(location.search).get("focus");
+
+  function chips(el, entries, key) {
+    el.innerHTML = `<button class="chip ${st[key] ? "" : "on"}" data-v="">All ${key === "crop" ? "crops" : "languages"}</button>` +
+      entries.map(([k, label]) => `<button class="chip ${st[key] === k ? "on" : ""}" data-v="${k}">${label}</button>`).join("");
+    $$("button", el).forEach(b => b.onclick = () => { st[key] = b.dataset.v; render(true); });
+  }
+  function render(refit) {
+    const d = MM.data; if (!d) return;
+    chips($("#f-crop"), Object.keys(d.crops).map(k => [k, cropIcon(k) + " " + cropName(k)]), "crop");
+    chips($("#f-lang"), Object.keys(d.languages).map(k => [k, langName(k)]), "lang");
+    const q = st.q.toLowerCase();
+    shown = d.farmers.filter(f => (!st.crop || f.crop === st.crop) && (!st.lang || f.language === st.lang) &&
+      (!q || (cropName(f.crop) + " " + langName(f.language)).toLowerCase().includes(q)));
+    if (!map) map = MM.makeMap($("#map"), { scrollWheelZoom: true });
+    markers = MM.drawFarms(map, shown, d.alerts, d.generated_at, refit || first);
+    if (first && focus && map) { const [la, lo] = focus.split(",").map(Number); if (!isNaN(la)) map.setView([la, lo], 11); }
+    first = false;
+    $("#count").textContent = `${shown.length} of ${d.farmers.length} shown`;
+    const alertsAt = {}; d.alerts.forEach(a => { const k = a.lat + "," + a.lon; alertsAt[k] = (alertsAt[k] || 0) + 1; });
+    $("#farms").innerHTML = shown.map((f, i) => `<div data-i="${i}">
+        <span class="avt" style="background:${AV[i % 4][0]};color:${AV[i % 4][1]}">${cropIcon(f.crop)}</span>
+        <span class="t"><b>${esc(cropName(f.crop))} · ${esc(langName(f.language))}</b><small class="mono">${f.lat.toFixed(2)}, ${f.lon.toFixed(2)} · ${alertsAt[f.lat + "," + f.lon] || 0} alerts</small></span>
+        <span class="r">${f.active ? '<span class="badge b-ok">Alerts on</span>' : '<span class="badge b-off">Off</span>'}</span></div>`).join("")
+      || '<div class="empty">No farms match these filters.</div>';
+    $$("#farms [data-i]").forEach(el => el.onclick = () => {
+      const f = shown[+el.dataset.i]; if (!map) return;
+      map.setView([f.lat, f.lon], 11); markers[+el.dataset.i] && markers[+el.dataset.i].openTooltip();
+      $("#map").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+  $("#fit").onclick = () => { render(true); MM.toast("Showing all farms"); };
+  $("#csv").onclick = () => MM.exportFarmers(shown);
+  MM.onSearch(q => { st.q = q; render(true); });
+  MM.onData(() => render(false));
+})();
+</script>
+</body>
+</html>

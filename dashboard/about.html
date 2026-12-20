@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Manchu Mitra</title>
+<meta name="description" content="Manchu Mitra: frost and cold-night alerts for small farmers, in their own language. Built on AWS.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="about">
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <section class="panel">
+      <div class="banner" id="banner"></div>
+      <div class="head">
+        <div><h1>About</h1><p>Why Manchu Mitra exists, and who built it.</p></div>
+        <div class="actions"><a class="btn-line gh-link" href="#">⌥ GitHub repository</a><a class="btn-dark bot-link" href="#"><span>→</span> Open the bot</a></div>
+      </div>
+
+      <div class="row r1">
+        <div class="card">
+          <div class="muted" style="font-weight:600">The name</div>
+          <div class="hero-name">Manchu Mitra</div>
+          <div class="hero-te">మంచు మిత్ర</div>
+          <div class="prose" style="margin-top:14px">
+            <p>In Telugu, <b>మంచు (manchu)</b> means frost, dew or mist, and <b>మిత్ర (mitra)</b> means friend. Together, <b>"Frost Friend"</b>: a friend who warns farmers before the frost comes.</p>
+          </div>
+        </div>
+        <div class="stat dark" style="min-height:auto">
+          <div class="k" style="margin-top:0">In one line</div>
+          <div style="font-size:21px;font-weight:700;line-height:1.35;margin-top:8px">A warning the night before, in the farmer's own language, with what to do for their crop.</div>
+          <div class="d" style="margin-top:14px">Telugu · Hindi · English</div>
+        </div>
+      </div>
+
+      <div class="row r-half">
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">🥶</span>The problem</h3></div>
+          <div class="prose">
+            <p>Every winter, cold nights and frost damage crops like tomato, chilli, groundnut and chickpea. One cold night can burn leaves, kill nursery seedlings and cut yields.</p>
+            <p>The protective steps are simple and cheap: a light evening irrigation, covering seedlings, light smoke before dawn. But they only work if the farmer acts <b>the evening before</b>.</p>
+            <p>Small farmers rarely get a warning that is <b>local</b> to their field, <b>in time</b>, <b>in their language</b> and <b>specific to their crop</b>.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">🌱</span>What's next</h3></div>
+          <div class="prose">
+            <p><b>WhatsApp, SMS and voice alerts</b> for farmers who don't use Telegram. Voice also helps farmers who can't read.</p>
+            <p><b>A frost-risk score</b> using humidity, wind and sky cover, plus official IMD cold-wave warnings.</p>
+            <p><b>Expert-reviewed advice</b> from Krishi Vigyan Kendras, per crop and region.</p>
+            <p><b>More languages:</b> Kannada, Tamil, Marathi, Punjabi.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="row r-half" style="margin-bottom:0">
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">🏆</span>Hackathon</h3></div>
+          <dl class="kv">
+            <dt>Event</dt><dd>Winter Hacks, Event 03 of the Bharat Builds Tour</dd>
+            <dt>Organised by</dt><dd><a href="https://www.wemakedevs.org/aws/winter" target="_blank" rel="noopener">WeMakeDevs</a> with AWS Builder Center</dd>
+            <dt>Dates</dt><dd>December 17–20, 2026 · online</dd>
+            <dt>Theme</dt><dd>Build on AWS to help people through winter</dd>
+            <dt>Team</dt><dd>Solo</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3><span class="hi">👩‍💻</span>Author</h3></div>
+          <div class="person"><div class="av">NA</div><div><b>NEELAM ANJALI</b><span class="muted">Built Manchu Mitra for Winter Hacks 2026</span></div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+            <a class="btn-line gh-link" href="#">⌥ GitHub: Anjali112005/manchu-mitra</a>
+            <a class="btn-line" href="how-it-works.html">⚙ How it works</a>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin:16px 0 0">Forecast data: Open-Meteo (CC BY 4.0). Map data © OpenStreetMap contributors, shown with Leaflet.</p>
+        </div>
+      </div>
+      <footer id="foot"></footer>
+    </section>
+  </div>
+</div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>MM.onData(() => {});</script>
+</body>
+</html>
